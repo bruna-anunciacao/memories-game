@@ -1,0 +1,46 @@
+import { useEffect, useRef, useState } from 'react'
+import { createGame } from '../game/engine'
+import { buildFrames } from '../lib/sprite'
+import { W, H } from '../game/world'
+
+export default function GameScreen({ gameRef, look, name, playing, onSign, children }) {
+  const canvasRef = useRef(null)
+  const onSignRef = useRef(onSign)
+  const [hud, setHud] = useState({ month: 'JAN', pct: 0, stars: 0 })
+
+  useEffect(() => { onSignRef.current = onSign }, [onSign])
+
+  useEffect(() => {
+    const game = createGame(canvasRef.current, {
+      onSign: (...args) => onSignRef.current?.(...args),
+      onHud: setHud,
+    })
+    gameRef.current = game
+    return () => { game.destroy(); gameRef.current = null }
+  }, [gameRef])
+
+  useEffect(() => { gameRef.current?.setSprites(buildFrames(look)) }, [gameRef, look])
+  useEffect(() => { gameRef.current?.setName(name) }, [gameRef, name])
+
+  return (
+    <div className="console">
+      <div className="screen">
+        <canvas ref={canvasRef} width={W} height={H} aria-label="Tela do jogo" />
+        {playing ? (
+          <div className="hud">
+            <span>{hud.month}</span>
+            <div className="bar"><i style={{ width: `${hud.pct}%` }} /></div>
+            <span>★{hud.stars}</span>
+          </div>
+        ) : (
+          <div className="start">monte seu personagem ↓</div>
+        )}
+        {children}
+      </div>
+      <div className="brand">
+        <span className="px" style={{ fontSize: 8 }}><span className="led" />POWER</span>
+        <span className="px">RETRÔ 2026</span>
+      </div>
+    </div>
+  )
+}

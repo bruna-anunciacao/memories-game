@@ -1,0 +1,80 @@
+import { useCallback, useMemo, useRef, useState } from 'react'
+import GameScreen from './components/GameScreen'
+import EventCard from './components/EventCard'
+import CharacterCreator from './components/CharacterCreator'
+import TouchPad from './components/TouchPad'
+import { loadCharacters, save } from './lib/storage'
+
+const withDisplayName = (c) => ({ ...c, displayName: c.name.trim() || 'Você' })
+
+function initialSelected(chars) {
+  const i = chars.findIndex((c) => c.id === location.hash.slice(1))
+  return i >= 0 ? i : 0
+}
+
+export default function App() {
+  const [characters, setCharacters] = useState(loadCharacters)
+  const [selected, setSelected] = useState(() => initialSelected(characters))
+  const [playing, setPlaying] = useState(false)
+  const [card, setCard] = useState(null)
+  const gameRef = useRef(null)
+
+  const chars = useMemo(() => characters.map(withDisplayName), [characters])
+  const ch = chars[selected]
+
+  const updateCharacter = (patch) => {
+    setCharacters((list) => list.map((c, i) => {
+      if (i !== selected) return c
+      const next = { ...c, ...patch }
+      save(next.id, { name: next.name, look: next.look })
+      return next
+    }))
+  }
+
+  const begin = () => {
+    setPlaying(true)
+    try { history.replaceState(null, '', '#' + ch.id) } catch {}
+    document.querySelector('.screen')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    gameRef.current?.begin()
+  }
+
+  const stop = () => {
+    gameRef.current?.stop()
+    setPlaying(false)
+    setCard(null)
+  }
+
+  const onSign = useCallback((sign, info) => setCard({ sign, ...info }), [])
+
+  const onContinue = () => {
+    if (card?.sign.final) return stop()
+    setCard(null)
+    gameRef.current?.resume()
+  }
+
+  return (
+    <div className={`wrap ${playing ? 'playing' : ''}`}>
+      <header>
+        <h1>2026: o ano da gente</h1>
+        <p>Monte seu personagem e atravesse o ano. Cada placa no caminho guarda um momento.</p>
+      </header>
+
+      <GameScreen gameRef={gameRef} look={ch.look} name={ch.displayName} playing={playing} onSign={onSign}>
+        {card && <EventCard {...card} character={ch} onContinue={onContinue} />}
+      </GameScreen>
+
+      <TouchPad onKey={(k, down) => gameRef.current?.setKey(k, down)} onChangeCharacter={stop} />
+
+      <CharacterCreator
+        characters={chars}
+        selected={selected}
+        onSelect={setSelected}
+        onChangeLook={(key, value) => updateCharacter({ look: { ...ch.look, [key]: value } })}
+        onChangeName={(name) => updateCharacter({ name })}
+        onPlay={begin}
+      />
+
+      <p className="tip">No computador: setas ou A/D para andar, espaço para pular, Enter para continuar.</p>
+    </div>
+  )
+}
