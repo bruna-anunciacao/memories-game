@@ -1,8 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useCardKeys } from '../lib/useCardKeys'
 
 export default function EventCard({ sign, onContinue }) {
-  const btnRef = useRef(null)
-  useEffect(() => { btnRef.current?.focus() }, [sign])
+  useCardKeys(onContinue)
 
   const media = sign.media ? [].concat(sign.media) : []
 
@@ -18,7 +17,7 @@ export default function EventCard({ sign, onContinue }) {
             {media.map((m, i) => <Media key={m.src + i} {...m} />)}
           </div>
         )}
-        <button ref={btnRef} className="btn pxb" onClick={onContinue}>Continuar ▶</button>
+        <button className="btn pxb" onClick={onContinue}>Continuar ▶</button>
       </div>
     </div>
   )

@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
 import { drawPhoto, exportPhoto } from '../lib/photo'
 import { fontsReady } from '../lib/fonts'
+import { useCardKeys } from '../lib/useCardKeys'
 
 const CAPTION = 'a gente em 2026'
 
 export default function FinalCard({ sign, character, group, stars, totalStars, onRestart }) {
   const photoRef = useRef(null)
-  const btnRef = useRef(null)
+  useCardKeys(null)
   const shown = useCountUp(stars)
   const [saving, setSaving] = useState(false)
   const all = totalStars > 0 && stars === totalStars
@@ -22,7 +23,6 @@ export default function FinalCard({ sign, character, group, stars, totalStars, o
     })
     return () => { alive = false }
   }, [group, character.id])
-  useEffect(() => { btnRef.current?.focus() }, [])
 
   const save = async () => {
     setSaving(true)
@@ -69,7 +69,7 @@ export default function FinalCard({ sign, character, group, stars, totalStars, o
           <button className="btn pxb alt" onClick={save} disabled={saving}>
             {saving ? 'Salvando…' : 'Salvar foto'}
           </button>
-          <button ref={btnRef} className="btn pxb" onClick={onRestart}>Jogar de novo ↺</button>
+          <button className="btn pxb" onClick={onRestart}>Jogar de novo ↺</button>
         </div>
       </div>
     </div>

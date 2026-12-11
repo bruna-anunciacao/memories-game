@@ -5,6 +5,7 @@ import FinalCard from './components/FinalCard'
 import CharacterCreator from './components/CharacterCreator'
 import TouchPad from './components/TouchPad'
 import { loadCharacters, save } from './lib/storage'
+import { useCardKeys } from './lib/useCardKeys'
 import { initAudio, resumeAudio, startMusic, stopMusic, suspendAudio } from './lib/sound'
 
 const withDisplayName = (c) => ({ ...c, displayName: c.name.trim() || 'Você' })
@@ -56,6 +57,7 @@ export default function App() {
     initAudio()
     gameRef.current?.resume()
   }
+  useCardKeys(comeBack, away)
 
   const begin = () => {
     initAudio()
@@ -94,7 +96,7 @@ export default function App() {
         {card && !card.sign.final && <EventCard {...card} onContinue={onContinue} />}
         {away && (
           <div className="ov away" onClick={comeBack}>
-            <button className="btn pxb" autoFocus>▶ Toque para continuar</button>
+            <button className="btn pxb">▶ Toque para continuar</button>
           </div>
         )}
       </GameScreen>
