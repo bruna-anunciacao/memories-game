@@ -9,7 +9,44 @@ function readMuted() {
   try { return localStorage.getItem(MUTE_KEY) === '1' } catch { return false }
 }
 
+const isStopped = () => ctx && (ctx.state === 'suspended' || ctx.state === 'interrupted')
+
+function silentWavUrl() {
+  const n = 4000
+  const buf = new ArrayBuffer(44 + n)
+  const v = new DataView(buf)
+  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)) }
+  str(0, 'RIFF'); v.setUint32(4, 36 + n, true); str(8, 'WAVE')
+  str(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true)
+  str(36, 'data'); v.setUint32(40, n, true)
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128)
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }))
+}
+
+let silentEl = null
+function playEvenWhenSilenced() {
+  try {
+    if (navigator.audioSession) { navigator.audioSession.type = 'playback'; return }
+  } catch {}
+  if (!silentEl) {
+    silentEl = new Audio(silentWavUrl())
+    silentEl.loop = true
+    silentEl.setAttribute('playsinline', '')
+  }
+  silentEl.play().catch(() => {})
+}
+
+function primeContext() {
+  const b = ctx.createBuffer(1, 1, 22050)
+  const s = ctx.createBufferSource()
+  s.buffer = b
+  s.connect(ctx.destination)
+  s.start(0)
+}
+
 export function initAudio() {
+  playEvenWhenSilenced()
   if (!ctx) {
     const AC = window.AudioContext || window.webkitAudioContext
     if (!AC) return
@@ -24,7 +61,8 @@ export function initAudio() {
     sfxBus.gain.value = 0.22
     sfxBus.connect(master)
   }
-  if (ctx.state === 'suspended') ctx.resume()
+  if (isStopped()) ctx.resume().catch(() => {})
+  primeContext()
 }
 
 export const isMuted = () => muted
@@ -41,8 +79,15 @@ export function onMuteChange(fn) {
   return () => listeners.delete(fn)
 }
 
-export function suspendAudio() { if (ctx && ctx.state === 'running') ctx.suspend() }
-export function resumeAudio() { if (ctx && ctx.state === 'suspended') ctx.resume() }
+export function suspendAudio() {
+  silentEl?.pause()
+  if (ctx && ctx.state === 'running') ctx.suspend()
+}
+
+export function resumeAudio() {
+  silentEl?.play().catch(() => {})
+  if (isStopped()) ctx.resume().catch(() => {})
+}
 
 const midi = (m) => 440 * 2 ** ((m - 69) / 12)
 
