@@ -1,9 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import GameScreen from './components/GameScreen'
 import EventCard from './components/EventCard'
+import FinalCard from './components/FinalCard'
 import CharacterCreator from './components/CharacterCreator'
 import TouchPad from './components/TouchPad'
 import { loadCharacters, save } from './lib/storage'
+import { initAudio, resumeAudio, startMusic, stopMusic, suspendAudio } from './lib/sound'
 
 const withDisplayName = (c) => ({ ...c, displayName: c.name.trim() || 'Você' })
 
@@ -21,6 +23,7 @@ export default function App() {
 
   const chars = useMemo(() => characters.map(withDisplayName), [characters])
   const ch = chars[selected]
+  const group = useMemo(() => chars.filter((c) => !c.isNew || c.id === ch.id), [chars, ch.id])
 
   const updateCharacter = (patch) => {
     setCharacters((list) => list.map((c, i) => {
@@ -31,7 +34,32 @@ export default function App() {
     }))
   }
 
+  const [away, setAway] = useState(false)
+  const awayRef = useRef(away)
+  awayRef.current = away
+
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (gameRef.current?.pause()) setAway(true)
+        suspendAudio()
+      } else if (!awayRef.current) {
+        resumeAudio()
+      }
+    }
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => document.removeEventListener('visibilitychange', onVisibility)
+  }, [])
+
+  const comeBack = () => {
+    setAway(false)
+    initAudio()
+    gameRef.current?.resume()
+  }
+
   const begin = () => {
+    initAudio()
+    startMusic()
     setPlaying(true)
     try { history.replaceState(null, '', '#' + ch.id) } catch {}
     if (matchMedia('(max-width: 700px), (max-height: 520px)').matches) window.scrollTo(0, 0)
@@ -41,14 +69,15 @@ export default function App() {
 
   const stop = () => {
     gameRef.current?.stop()
+    stopMusic()
     setPlaying(false)
     setCard(null)
+    setAway(false)
   }
 
   const onSign = useCallback((sign, info) => setCard({ sign, ...info }), [])
 
   const onContinue = () => {
-    if (card?.sign.final) return stop()
     setCard(null)
     gameRef.current?.resume()
   }
@@ -61,7 +90,13 @@ export default function App() {
       </header>
 
       <GameScreen gameRef={gameRef} look={ch.look} name={ch.displayName} playing={playing} onSign={onSign}>
-        {card && <EventCard {...card} character={ch} onContinue={onContinue} />}
+        {card?.sign.final && <FinalCard {...card} character={ch} group={group} onRestart={stop} />}
+        {card && !card.sign.final && <EventCard {...card} onContinue={onContinue} />}
+        {away && (
+          <div className="ov away" onClick={comeBack}>
+            <button className="btn pxb" autoFocus>▶ Toque para continuar</button>
+          </div>
+        )}
       </GameScreen>
 
       <TouchPad onKey={(k, down) => gameRef.current?.setKey(k, down)} onChangeCharacter={stop} />

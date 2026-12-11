@@ -12,7 +12,7 @@
   --paper-ink: #24163f;
 }
 
-* { box-sizing: border-box; min-width: 0; }
+* { box-sizing: border-box; min-width: 0; font-variant-ligatures: none; }
 body {
   margin: 0;
   min-height: 100vh;
@@ -58,7 +58,7 @@ header p { margin: 0 auto; max-width: 50ch; color: var(--mut); }
   border: 4px solid var(--line);
   box-shadow: inset 0 0 0 4px #000;
 }
-.screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+.screen > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
 .brand { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; color: var(--mut); }
 .brand .px { font-size: 9px; }
 .led { width: 8px; height: 8px; background: var(--hot); box-shadow: 0 0 8px var(--hot); display: inline-block; margin-right: 6px; }
@@ -94,7 +94,54 @@ header p { margin: 0 auto; max-width: 50ch; color: var(--mut); }
 .media { margin: 0 0 10px; }
 .media video { display: block; width: 100%; max-height: 44vh; background: #000; border: 3px solid var(--paper-ink); }
 .media audio { width: 100%; }
+.media-image img { display: block; width: 100%; max-height: 50vh; object-fit: cover; background: #fff; border: 6px solid #fff; box-shadow: 0 0 0 3px var(--paper-ink), 4px 5px 0 3px #24163f33; transform: rotate(-1deg); }
+.media-list { margin: 4px 0 6px; }
+.media-list.many { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+.media-list.many .media-image:nth-child(even) img { transform: rotate(1.5deg); }
 .media figcaption { font-size: 13px; color: #6b5a8c; margin-top: 4px; }
+
+.screen-buttons { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; }
+.sbtn {
+  width: 32px; height: 32px; padding: 6px;
+  display: grid; place-items: center;
+  background: #0d0820b8; color: #fff;
+  border: 2px solid #ffffff55; box-shadow: 2px 2px 0 #000;
+  -webkit-tap-highlight-color: transparent;
+}
+.sbtn svg { width: 100%; height: 100%; }
+.sbtn:active { transform: translate(2px, 2px); box-shadow: none; }
+@media (hover: none) { .sbtn { width: 38px; height: 38px; padding: 8px; } }
+
+.away { cursor: pointer; }
+.away .btn { font-size: 12px; padding: 14px 20px; }
+
+.ov-full { position: fixed; z-index: 50; padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); animation: fade-in 0.4s ease-out; }
+.card.final { max-width: 440px; padding: 20px; text-align: center; }
+.card.final .date { font-size: 10px; }
+.card.final h2 { font-size: clamp(13px, 3.6vw, 16px); }
+.card.final p { font-size: 17px; text-align: left; }
+
+.polaroid {
+  margin: 14px auto 18px; max-width: 340px;
+  background: #fff; padding: 8px 8px 0;
+  box-shadow: 0 2px 0 #d9cdb8, 4px 6px 0 #24163f33;
+  transform: rotate(-2deg);
+  animation: polaroid-in 0.7s cubic-bezier(0.2, 0.9, 0.3, 1.2) both 0.15s;
+}
+.polaroid canvas { display: block; width: 100%; aspect-ratio: 3 / 2; image-rendering: pixelated; background: #0c0826; }
+.polaroid figcaption { font-size: 18px; color: var(--paper-ink); padding: 8px 0 10px; }
+
+.stars-total { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 4px 10px; margin: 0 0 14px; color: var(--paper-ink); }
+.stars-total .big { font-family: "Press Start 2P", monospace; font-size: 26px; color: #e0a100; text-shadow: 2px 2px 0 var(--paper-ink); }
+.stars-total em { flex-basis: 100%; font-style: normal; font-family: "Press Start 2P", monospace; font-size: 10px; color: #b8325e; animation: blink 1.1s steps(2) infinite; }
+
+.final-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 6px; }
+.btn.alt { background: var(--shell2); }
+@media (max-width: 420px) { .final-actions { grid-template-columns: 1fr; } }
+.btn:disabled { opacity: 0.6; cursor: wait; }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes polaroid-in { from { opacity: 0; transform: translateY(-24px) rotate(-10deg) scale(0.9); } }
 
 .btn { background: var(--hot); color: #fff; padding: 10px 16px; min-height: 44px; font-family: "Press Start 2P", monospace; font-size: 10px; }
 .btn:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--line); }

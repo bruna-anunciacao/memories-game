@@ -1,5 +1,6 @@
 import { MONTHS } from '../data/options'
 import { mix, dk, lt, hash } from '../lib/color'
+import { fontsReady } from '../lib/fonts'
 import {
   W as BASE_W, H, GY, GAP, START, PLAYER_H, SIGNS, LAST_SIGN_X, WORLD, PLATFORMS, STAR_SPOTS,
   SKY, CLOUDS, SKYDOTS, FIREFLIES, FIREWORK_COLORS,
@@ -23,11 +24,14 @@ export function createGame(canvas, callbacks) {
   let playing = false, paused = true
   let parts = []
   let rockets = [], sparks = []
+  let celebrate = 0, celebrateSign = null
+  let textReady = false
+  fontsReady.then(() => { textReady = true })
   let lastHud = ''
   let raf = 0
 
   const reset = () => {
-    P = newPlayer(); camX = 0; stars = 0; parts = []; rockets = []; sparks = []; lastHud = ''
+    P = newPlayer(); camX = 0; stars = 0; parts = []; rockets = []; sparks = []; celebrate = 0; celebrateSign = null; lastHud = ''
     keys = { l: 0, r: 0, j: 0 }
     signs.forEach((s) => (s.seen = false))
     starList.forEach((s) => (s.got = false))
@@ -266,7 +270,7 @@ export function createGame(canvas, callbacks) {
   }
 
   function drawFireworks(p) {
-    if (p > 0.8 && t % 45 === 0) {
+    if ((p > 0.8 && t % 45 === 0) || (celebrate > 0 && t % 9 === 0)) {
       rockets.push({ x: 30 + hash(t) * (W - 60), y: GY - 30, vy: -2.2 - hash(t + 1) * 0.8, c: FIREWORK_COLORS[Math.floor(hash(t + 2) * FIREWORK_COLORS.length)] })
     }
     for (const r of rockets) {
@@ -328,6 +332,19 @@ export function createGame(canvas, callbacks) {
       r(p, 3, 4, 3, 2); r(p, 14, 4, 3, 2); r(p, 2, 11, 2, 3); r(p, 16, 11, 2, 3); r(p, 9, 16, 2, 1)
       r(l, 6, 5, 2, 1); r(l, 12, 5, 2, 1); r(l, 5, 10, 3, 1); r(l, 12, 10, 3, 1); r(l, 10, 12, 1, 3)
     }
+    else if (k === 'cake') {
+      const o = '#1a1030'
+      r(o, 1, 7, 18, 12); r(o, 0, 17, 20, 2)
+      r('#ffd9b0', 2, 8, 16, 10); r('#e8b888', 2, 15, 16, 3)
+      r('#ff8fb1', 2, 8, 16, 3); r('#ff5d8f', 4, 11, 2, 2); r('#ff5d8f', 9, 11, 2, 1); r('#ff5d8f', 14, 11, 2, 2)
+      r('#ffd23f', 4, 13, 1, 1); r('#3ec1d3', 8, 14, 1, 1); r('#9b6bff', 13, 13, 1, 1)
+      r('#fff8ec', 1, 18, 18, 1)
+      for (const cxp of [5, 9, 13]) {
+        r(o, cxp - 1, 2, 3, 6); r('#b9a6ff', cxp, 3, 1, 5)
+        const fl = (t >> 3) % 2
+        r('#ff9f40', cxp, 0 + fl, 1, 2); r('#ffd23f', cxp, 1 + fl, 1, 1)
+      }
+    }
     else if (k === 'tree') { r('#ffd23f', 8, 0, 3, 3); r('#1f8a4c', 6, 3, 7, 4); r('#1f8a4c', 4, 7, 11, 5); r('#1f8a4c', 2, 12, 15, 4); r('#2fa86a', 7, 4, 2, 2); r('#2fa86a', 5, 8, 3, 2); r('#6b3f1f', 8, 16, 3, 3); r('#ff5d8f', 6, 9, 2, 2); r('#3ec1d3', 12, 13, 2, 2); r('#ffd23f', 9, 11, 2, 2) }
     else {
       const c = ['#ff5d8f', '#ffd23f', '#3ec1d3', '#9b6bff'], k2 = (t % 60) / 60
@@ -387,7 +404,7 @@ export function createGame(canvas, callbacks) {
     R('#3a2a73', e.x - 14, GY + 9, 30, 12)
     R('#4b3896', e.x - 14, GY + 9, 30, 1)
     cx.fillStyle = '#fff'; cx.font = '8px "Press Start 2P",monospace'; cx.textAlign = 'center'
-    cx.fillText(MONTHS[e.month], e.x + 1, GY + 19)
+    if (textReady) cx.fillText(MONTHS[e.month], e.x + 1, GY + 19)
   }
 
   function drawWorld() {
@@ -407,7 +424,7 @@ export function createGame(canvas, callbacks) {
       R('#1a1030', s.x - w - 1, s.y - 1 + b, w * 2 + 3, 3); R('#1a1030', s.x - 1, s.y - 5 + b, 3, 11)
       R('#ffd23f', s.x - w, s.y + b, w * 2 + 1, 1); R('#ffd23f', s.x, s.y - 4 + b, 1, 9); R('#ffd23f', s.x - 1, s.y - 1 + b, 3, 3); R('#fff', s.x, s.y - 1 + b, 1, 1)
     }
-    for (const q of parts) R(q.c, q.x, q.y, 1, 1)
+    for (const q of parts) R(q.c, q.x, q.y, q.s || 1, q.s || 1)
     R('#00000040', P.x + 3, GY, 10, 2)
     if (sprites) {
       const fr = !P.ground ? 2 : Math.abs(P.vx) > 0 ? (t >> 3) % 2 : 0
@@ -416,7 +433,7 @@ export function createGame(canvas, callbacks) {
       else cx.drawImage(sprites[fr], Math.round(P.x), Math.round(P.y))
       cx.restore()
     }
-    if (!playing && name) {
+    if (!playing && name && textReady) {
       cx.font = '8px "Press Start 2P",monospace'; cx.textAlign = 'center'
       const tw = cx.measureText(name).width + 8
       R('#1a1030', P.x + 8 - tw / 2 - 1, P.y - 15, tw + 2, 13); R('#fff8ec', P.x + 8 - tw / 2, P.y - 14, tw, 11)
@@ -425,11 +442,30 @@ export function createGame(canvas, callbacks) {
     cx.restore()
   }
 
+  function celebrateStep() {
+    celebrate--
+    P.flip = false
+    keys = { l: 0, r: 0, j: celebrate % 32 < 3 ? 1 : 0 }
+    if (celebrate % 6 === 0) {
+      for (let i = 0; i < 6; i++) {
+        const h = hash(t * 7 + i)
+        parts.push({ x: P.x + 8 + (h - 0.5) * 120, y: P.y - 40 - hash(t + i * 3) * 30, vx: (hash(t + i) - 0.5) * 0.6, vy: 0.2, l: 70, s: 2, c: FIREWORK_COLORS[i % FIREWORK_COLORS.length] })
+      }
+    }
+    if (celebrate === 0) {
+      keys = { l: 0, r: 0, j: 0 }
+      paused = true
+      callbacks.onSign?.(celebrateSign, { stars, totalStars: starList.length })
+    }
+  }
+
   function step() {
+    if (celebrate > 0) celebrateStep()
+    if (paused) return
     const ax = keys.r - keys.l
     P.vx = ax * 1.6
     if (ax) P.flip = ax < 0
-    if (keys.j && P.ground) { P.vy = -4.4; P.ground = false }
+    if (keys.j && P.ground) { P.vy = -4.4; P.ground = false; if (!celebrate) callbacks.onSfx?.('jump') }
     P.vy = Math.min(P.vy + 0.22, 5)
     P.x = Math.max(10, Math.min(WORLD - 26, P.x + P.vx))
     const py = P.y
@@ -442,6 +478,7 @@ export function createGame(canvas, callbacks) {
     for (const s of starList) {
       if (!s.got && Math.abs(P.x + 8 - s.x) < 9 && Math.abs(P.y + 12 - s.y) < 14) {
         s.got = true; stars++
+        callbacks.onSfx?.('star')
         for (let i = 0; i < 10; i++) { const a = (i / 10) * 6.28; parts.push({ x: s.x, y: s.y, vx: Math.cos(a) * 1.2, vy: Math.sin(a) * 1.2, l: 22, c: i % 2 ? '#fff' : '#ffd23f' }) }
       }
     }
@@ -452,6 +489,8 @@ export function createGame(canvas, callbacks) {
   function reachSign(e) {
     e.seen = true
     keys = { l: 0, r: 0, j: 0 }
+    if (e.final && e !== signs[0]) { celebrate = 150; celebrateSign = e; callbacks.onSfx?.('celebrate'); return }
+    callbacks.onSfx?.('sign')
     paused = true
     callbacks.onSign?.(e, { stars, totalStars: starList.length })
   }
@@ -511,6 +550,12 @@ export function createGame(canvas, callbacks) {
     begin() { reset(); playing = true; reachSign(signs[0]) },
     stop() { reset(); playing = false; paused = true },
     resume() { if (playing) paused = false },
+    pause() {
+      if (!playing || paused) return false
+      paused = true
+      keys = { l: 0, r: 0, j: 0 }
+      return true
+    },
     setKey(k, down) { keys[k] = down ? 1 : 0 },
     destroy() {
       cancelAnimationFrame(raf)

@@ -75,7 +75,7 @@ export const EVENTS = [
     memory: "Make the LULA great again (foi válido por apenas um mês).",
   },
   {
-    icon: "ballot",
+    icon: "cake",
     month: 9,
     date: "31 de outubro",
     title: "Aniversário de Elian",

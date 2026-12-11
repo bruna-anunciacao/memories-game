@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { createGame } from '../game/engine'
 import { buildFrames } from '../lib/sprite'
 import { W, H } from '../game/world'
+import { sfx } from '../lib/sound'
+import ScreenButtons from './ScreenButtons'
 
 const PORTRAIT_QUERY = '(max-width: 700px) and (orientation: portrait)'
 const PORTRAIT_W = 240
@@ -17,6 +19,7 @@ export default function GameScreen({ gameRef, look, name, playing, onSign, child
     const game = createGame(canvasRef.current, {
       onSign: (...args) => onSignRef.current?.(...args),
       onHud: setHud,
+      onSfx: sfx,
     })
     gameRef.current = game
     return () => { game.destroy(); gameRef.current = null }
@@ -46,6 +49,7 @@ export default function GameScreen({ gameRef, look, name, playing, onSign, child
         ) : (
           <div className="start">monte seu personagem ↓</div>
         )}
+        <ScreenButtons />
         {children}
       </div>
       <div className="brand">
