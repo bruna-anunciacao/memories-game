@@ -34,7 +34,8 @@ export default function App() {
   const begin = () => {
     setPlaying(true)
     try { history.replaceState(null, '', '#' + ch.id) } catch {}
-    document.querySelector('.screen')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    if (matchMedia('(max-width: 700px), (max-height: 520px)').matches) window.scrollTo(0, 0)
+    else document.querySelector('.screen')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
     gameRef.current?.begin()
   }
 

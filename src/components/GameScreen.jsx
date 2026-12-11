@@ -3,6 +3,9 @@ import { createGame } from '../game/engine'
 import { buildFrames } from '../lib/sprite'
 import { W, H } from '../game/world'
 
+const PORTRAIT_QUERY = '(max-width: 700px) and (orientation: portrait)'
+const PORTRAIT_W = 240
+
 export default function GameScreen({ gameRef, look, name, playing, onSign, children }) {
   const canvasRef = useRef(null)
   const onSignRef = useRef(onSign)
@@ -17,6 +20,14 @@ export default function GameScreen({ gameRef, look, name, playing, onSign, child
     })
     gameRef.current = game
     return () => { game.destroy(); gameRef.current = null }
+  }, [gameRef])
+
+  useEffect(() => {
+    const mq = matchMedia(PORTRAIT_QUERY)
+    const apply = () => gameRef.current?.setViewWidth(mq.matches ? PORTRAIT_W : W)
+    apply()
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
   }, [gameRef])
 
   useEffect(() => { gameRef.current?.setSprites(buildFrames(look)) }, [gameRef, look])

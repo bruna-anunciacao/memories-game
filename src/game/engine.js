@@ -1,7 +1,7 @@
 import { MONTHS } from '../data/options'
 import { mix, dk, lt, hash } from '../lib/color'
 import {
-  W, H, GY, GAP, START, PLAYER_H, SIGNS, LAST_SIGN_X, WORLD, PLATFORMS, STAR_SPOTS,
+  W as BASE_W, H, GY, GAP, START, PLAYER_H, SIGNS, LAST_SIGN_X, WORLD, PLATFORMS, STAR_SPOTS,
   SKY, CLOUDS, SKYDOTS, FIREFLIES, FIREWORK_COLORS,
 } from './world'
 
@@ -10,7 +10,7 @@ const newPlayer = () => ({ x: START, y: GY - PLAYER_H, vx: 0, vy: 0, ground: tru
 
 export function createGame(canvas, callbacks) {
   const cx = canvas.getContext('2d')
-  cx.imageSmoothingEnabled = false
+  let W = BASE_W
 
   const signs = SIGNS.map((s) => ({ ...s, seen: false }))
   const starList = STAR_SPOTS.map((s) => ({ ...s, got: false }))
@@ -90,7 +90,7 @@ export function createGame(canvas, callbacks) {
 
   function drawSunMoon(nf, p) {
     if (nf > 0.5) {
-      const mx = 258, my = 30
+      const mx = W - 62, my = 30
       cx.globalAlpha = 0.08; circ('#d9ccff', mx, my, 18)
       cx.globalAlpha = 0.14; circ('#e6dcff', mx, my, 13)
       cx.globalAlpha = 1
@@ -100,7 +100,7 @@ export function createGame(canvas, callbacks) {
       R('#d9d3f0', mx + 1, my - 4, 3, 2); R('#d9d3f0', mx + 3, my + 2, 2, 2)
       R('#d9d3f0', mx - 4, my + 2, 2, 1); R('#e4def5', mx - 1, my + 4, 3, 1)
     } else {
-      const sx = 252, sy = Math.round(32 + p * 40)
+      const sx = W - 68, sy = Math.round(32 + p * 40)
       cx.globalAlpha = 0.12; circ('#fff3b0', sx, sy, 20)
       cx.globalAlpha = 0.2; circ('#fff3b0', sx, sy, 15)
       cx.globalAlpha = 1
@@ -267,7 +267,7 @@ export function createGame(canvas, callbacks) {
 
   function drawFireworks(p) {
     if (p > 0.8 && t % 45 === 0) {
-      rockets.push({ x: 30 + hash(t) * 260, y: GY - 30, vy: -2.2 - hash(t + 1) * 0.8, c: FIREWORK_COLORS[Math.floor(hash(t + 2) * FIREWORK_COLORS.length)] })
+      rockets.push({ x: 30 + hash(t) * (W - 60), y: GY - 30, vy: -2.2 - hash(t + 1) * 0.8, c: FIREWORK_COLORS[Math.floor(hash(t + 2) * FIREWORK_COLORS.length)] })
     }
     for (const r of rockets) {
       r.y += r.vy
@@ -457,6 +457,7 @@ export function createGame(canvas, callbacks) {
   }
 
   function frame() {
+    cx.imageSmoothingEnabled = false
     const p = Math.min(0.999, camX / (WORLD - W))
     const nf = drawSky(p)
     drawScenery(nf, p)
@@ -500,6 +501,12 @@ export function createGame(canvas, callbacks) {
 
   return {
     setSprites(s) { sprites = s },
+    setViewWidth(w) {
+      if (w === W) return
+      W = w
+      canvas.width = w
+      camX = Math.max(0, Math.min(WORLD - W, P.x - W * 0.4))
+    },
     setName(n) { name = n },
     begin() { reset(); playing = true; reachSign(signs[0]) },
     stop() { reset(); playing = false; paused = true },
